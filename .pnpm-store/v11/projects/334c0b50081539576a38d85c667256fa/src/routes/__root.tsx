@@ -18,6 +18,8 @@ import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { LifeAreasProvider } from "@/features/life-areas/life-areas-context";
 import { ProjectsProvider } from "@/features/projects/projects-context";
+import { TasksProvider } from "@/features/tasks/tasks-context";
+import { WorkspaceProvider } from "@/features/workspace/workspace-context";
 
 function NotFoundComponent() {
   return (
@@ -93,8 +95,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "LifeOS — Your personal operating system" },
       {
         property: "og:description",
-        content:
-          "A calm, focused workspace to organize the important areas of your life.",
+        content: "A calm, focused workspace to organize the important areas of your life.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -137,20 +138,24 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <LifeAreasProvider>
-          <ProjectsProvider>
-            <SidebarProvider>
-              <AppSidebar />
-              <SidebarInset>
-                <AppHeader />
-                <main className="flex-1">
-                  <Outlet />
-                </main>
-                <Toaster />
-              </SidebarInset>
-            </SidebarProvider>
-          </ProjectsProvider>
-        </LifeAreasProvider>
+        <WorkspaceProvider>
+          <LifeAreasProvider>
+            <ProjectsProvider>
+              <TasksProvider>
+                <SidebarProvider>
+                  <AppSidebar />
+                  <SidebarInset>
+                    <AppHeader />
+                    <main className="flex-1">
+                      <Outlet />
+                    </main>
+                    <Toaster />
+                  </SidebarInset>
+                </SidebarProvider>
+              </TasksProvider>
+            </ProjectsProvider>
+          </LifeAreasProvider>
+        </WorkspaceProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

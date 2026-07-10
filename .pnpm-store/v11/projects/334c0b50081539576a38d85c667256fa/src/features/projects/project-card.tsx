@@ -1,10 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, CheckSquare, Clock } from "lucide-react";
 
+import { useChallenges } from "@/features/challenges/challenges-context";
 import { ProjectStatusBadge } from "@/features/projects/project-status-badge";
+import { useTasks } from "@/features/tasks/tasks-context";
 import { formatProjectDate, type Project } from "@/lib/projects";
 
 export function ProjectCard({ project }: { project: Project }) {
+  const { findChallengesByProject } = useChallenges();
+  const { findTasksByProject } = useTasks();
+  const challengeCount = findChallengesByProject(project.id).length;
+  const taskCount = findTasksByProject(project.id).length;
+
   return (
     <Link
       to="/projects/$projectId"
@@ -20,13 +27,9 @@ export function ProjectCard({ project }: { project: Project }) {
             <ProjectStatusBadge status={project.status} />
           </div>
           {project.description ? (
-            <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
-              {project.description}
-            </p>
+            <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{project.description}</p>
           ) : (
-            <p className="mt-2 text-sm text-muted-foreground">
-              No description yet.
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">No description yet.</p>
           )}
         </div>
 
@@ -37,11 +40,11 @@ export function ProjectCard({ project }: { project: Project }) {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <CheckSquare className="h-3.5 w-3.5" />
-            0 tasks
+            {taskCount} task{taskCount === 1 ? "" : "s"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />
-            0 challenges
+            {challengeCount} challenge{challengeCount === 1 ? "" : "s"}
           </span>
         </div>
       </div>

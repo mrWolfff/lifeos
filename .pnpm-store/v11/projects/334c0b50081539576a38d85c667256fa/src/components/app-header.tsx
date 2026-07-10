@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
-import { Search, Monitor, Moon, Sun, LogOut, User, Check } from "lucide-react";
-import { useRouterState } from "@tanstack/react-router";
+import { Check, LogOut, Monitor, Moon, Search, Sun, User } from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   CommandDialog,
@@ -24,9 +22,12 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useTheme, type Theme } from "@/components/theme-provider";
 import { useLifeAreas } from "@/features/life-areas/life-areas-context";
 import { useProjects } from "@/features/projects/projects-context";
-import { useTheme, type Theme } from "@/components/theme-provider";
+import { useWorkspace } from "@/features/workspace/workspace-context";
 
 function usePageTitle() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -55,12 +56,67 @@ const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
 ];
 
+const SEARCH_GROUPS = ["Life Areas", "Projects", "Tasks", "Challenges", "Journal Entries"];
+
 export function AppHeader() {
   const title = usePageTitle();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const { lifeAreas } = useLifeAreas();
+  const [searchQuery, setSearchQuery] = useState("");
+  const { lifeAreas, projects, tasks, challenges, journalEntries } = useWorkspace();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const ActiveIcon = resolvedTheme === "dark" ? Moon : Sun;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const searchableItems = [
+    ...lifeAreas.map((area) => ({
+      id: `life-area-${area.slug}`,
+      group: "Life Areas",
+      title: area.name,
+      description: area.description,
+      onSelect: () => navigate({ to: "/life-areas/$slug", params: { slug: area.slug } }),
+    })),
+    ...projects.map((project) => ({
+      id: `project-${project.id}`,
+      group: "Projects",
+      title: project.title,
+      description: project.description ?? "Project",
+      onSelect: () => navigate({ to: "/projects/$projectId", params: { projectId: project.id } }),
+    })),
+    ...tasks.map((task) => ({
+      id: `task-${task.id}`,
+      group: "Tasks",
+      title: task.title,
+      description: task.description ?? task.status,
+      onSelect: () =>
+        navigate({ to: "/projects/$projectId", params: { projectId: task.projectId } }),
+    })),
+    ...challenges.map((challenge) => ({
+      id: `challenge-${challenge.id}`,
+      group: "Challenges",
+      title: challenge.title,
+      description: challenge.description,
+      onSelect: () =>
+        navigate({
+          to: "/projects/$projectId",
+          params: { projectId: challenge.projectId },
+        }),
+    })),
+    ...journalEntries.map((entry) => ({
+      id: `journal-${entry.id}`,
+      group: "Journal Entries",
+      title: entry.title,
+      description: entry.content ?? entry.type,
+      onSelect: () =>
+        navigate({ to: "/projects/$projectId", params: { projectId: entry.projectId } }),
+    })),
+  ];
+  const filteredItems = normalizedQuery
+    ? searchableItems.filter((item) =>
+        [item.title, item.description].some((value) =>
+          value.toLowerCase().includes(normalizedQuery),
+        ),
+      )
+    : [];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -72,6 +128,11 @@ export function AppHeader() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const closeSearch = () => {
+    setOpen(false);
+    setSearchQuery("");
+  };
 
   return (
     <>
@@ -90,7 +151,7 @@ export function AppHeader() {
             <Search className="h-4 w-4 shrink-0" />
             <span className="max-md:hidden">Search…</span>
             <kbd className="ml-auto hidden items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground md:inline-flex">
-              <span className="text-xs">⌘</span>K
+              Ctrl K
             </kbd>
           </button>
 
@@ -100,18 +161,14 @@ export function AppHeader() {
               aria-label="User menu"
             >
               <Avatar className="h-8 w-8 border">
-                <AvatarFallback className="bg-muted text-xs font-medium">
-                  LO
-                </AvatarFallback>
+                <AvatarFallback className="bg-muted text-xs font-medium">LO</AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">LifeOS User</span>
-                  <span className="text-xs text-muted-foreground">
-                    Local workspace
-                  </span>
+                  <span className="text-xs text-muted-foreground">Local workspace</span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -129,10 +186,7 @@ export function AppHeader() {
                     const Icon = opt.icon;
                     const selected = theme === opt.value;
                     return (
-                      <DropdownMenuItem
-                        key={opt.value}
-                        onSelect={() => setTheme(opt.value)}
-                      >
+                      <DropdownMenuItem key={opt.value} onSelect={() => setTheme(opt.value)}>
                         <Icon className="mr-2 h-4 w-4" />
                         <span>{opt.label}</span>
                         {selected ? (
@@ -154,27 +208,83 @@ export function AppHeader() {
       </header>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search LifeOS…" />
+        <CommandInput
+          placeholder="Search LifeOS…"
+          value={searchQuery}
+          onValueChange={setSearchQuery}
+        />
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
-          <CommandGroup heading="Navigation">
-            <CommandItem>Dashboard</CommandItem>
-            <CommandItem>Projects</CommandItem>
-            <CommandItem>Inbox</CommandItem>
-            <CommandItem>Settings</CommandItem>
-          </CommandGroup>
-          <CommandGroup heading="Life Areas">
-            {lifeAreas.map((a) => (
-              <CommandItem key={a.slug}>{a.name}</CommandItem>
-            ))}
-          </CommandGroup>
+          {!normalizedQuery ? (
+            <CommandGroup heading="Navigation">
+              <CommandItem
+                onSelect={() => {
+                  navigate({ to: "/" });
+                  closeSearch();
+                }}
+              >
+                Dashboard
+              </CommandItem>
+              <CommandItem
+                onSelect={() => {
+                  navigate({ to: "/life-areas" });
+                  closeSearch();
+                }}
+              >
+                Life Areas
+              </CommandItem>
+              <CommandItem
+                onSelect={() => {
+                  navigate({ to: "/projects" });
+                  closeSearch();
+                }}
+              >
+                Projects
+              </CommandItem>
+              <CommandItem
+                onSelect={() => {
+                  navigate({ to: "/settings" });
+                  closeSearch();
+                }}
+              >
+                Settings
+              </CommandItem>
+            </CommandGroup>
+          ) : null}
+          {SEARCH_GROUPS.map((group) => {
+            const items = filteredItems.filter((item) => item.group === group);
+
+            if (items.length === 0) return null;
+
+            return (
+              <CommandGroup key={group} heading={group}>
+                {items.map((item) => (
+                  <CommandItem
+                    key={item.id}
+                    value={`${item.group} ${item.title} ${item.description}`}
+                    onSelect={() => {
+                      item.onSelect();
+                      closeSearch();
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm">{item.title}</div>
+                      <div className="truncate text-xs text-muted-foreground">
+                        {item.description}
+                      </div>
+                    </div>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            );
+          })}
           <CommandGroup heading="Theme">
             {THEME_OPTIONS.map((opt) => (
               <CommandItem
                 key={opt.value}
                 onSelect={() => {
                   setTheme(opt.value);
-                  setOpen(false);
+                  closeSearch();
                 }}
               >
                 <opt.icon className="mr-2 h-4 w-4" />

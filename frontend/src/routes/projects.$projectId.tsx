@@ -1,13 +1,21 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, BookOpen, CheckSquare, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { Plus } from "lucide-react";
+import { useState } from "react";
 
 import { EmptyState } from "@/components/page-primitives";
 import { Button } from "@/components/ui/button";
+import { ChallengesSection } from "@/features/challenges/challenges-section";
+import { JournalSection } from "@/features/journal/journal-section";
 import { ProjectStatusBadge } from "@/features/projects/project-status-badge";
 import { useLifeAreas } from "@/features/life-areas/life-areas-context";
 import { useProjects } from "@/features/projects/projects-context";
+import { TaskCard } from "@/features/tasks/task-card";
+import { TaskDetailDrawer } from "@/features/tasks/task-detail-drawer";
+import { TaskFormDialog } from "@/features/tasks/task-form-dialog";
+import { TaskKanbanBoard } from "@/features/tasks/task-kanban-board";
+import { useTasks } from "@/features/tasks/tasks-context";
 import { formatProjectDate } from "@/lib/projects";
+import type { Task } from "@/lib/tasks";
 
 export const Route = createFileRoute("/projects/$projectId")({
   head: () => ({
@@ -26,6 +34,9 @@ function ProjectPage() {
   const { projectId } = Route.useParams();
   const { findProject } = useProjects();
   const { findLifeArea } = useLifeAreas();
+  const { findTasksByProject } = useTasks();
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [taskView, setTaskView] = useState<"board" | "list">("board");
   const project = findProject(projectId);
 
   if (!project) {
@@ -47,6 +58,11 @@ function ProjectPage() {
   }
 
   const lifeArea = findLifeArea(project.lifeAreaId);
+  const tasks = findTasksByProject(project.id);
+  const activeTasks = tasks.filter((task) => task.status !== "Cancelled");
+  const cancelledTasks = tasks.filter((task) => task.status === "Cancelled");
+  const selectedTask = tasks.find((task) => task.id === selectedTaskId);
+  const openTask = (task: Task) => setSelectedTaskId(task.id);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10 sm:py-12">
@@ -78,9 +94,7 @@ function ProjectPage() {
                 {project.description}
               </p>
             ) : (
-              <p className="mt-4 text-base text-muted-foreground">
-                No description yet.
-              </p>
+              <p className="mt-4 text-base text-muted-foreground">No description yet.</p>
             )}
           </div>
 
@@ -102,40 +116,109 @@ function ProjectPage() {
       </header>
 
       <div className="mt-10 grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <WorkspaceSection
-          icon={<CheckSquare className="h-5 w-5" />}
-          title="Tasks"
-          emptyTitle="Tasks will be implemented in the next sprint."
-          action={
-            <Button size="sm" variant="outline">
-              <Plus className="h-4 w-4" />
-              Add Task
-            </Button>
-          }
-        />
-        <WorkspaceSection
-          icon={<AlertTriangle className="h-5 w-5" />}
-          title="Challenges"
-          emptyTitle="No challenges recorded."
-          action={
-            <Button size="sm" variant="outline">
-              <Plus className="h-4 w-4" />
-              Add Challenge
-            </Button>
-          }
-        />
-        <WorkspaceSection
-          icon={<BookOpen className="h-5 w-5" />}
-          title="Journal"
-          emptyTitle="No journal entries yet."
-          action={
-            <Button size="sm" variant="outline">
-              <Plus className="h-4 w-4" />
-              New Entry
-            </Button>
-          }
-        />
+        <section className="space-y-4 xl:col-span-3">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">Tasks</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Work that belongs to this Project.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-md border bg-background p-1">
+                <button
+                  type="button"
+                  onClick={() => setTaskView("board")}
+                  className={[
+                    "rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                    taskView === "board"
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  ].join(" ")}
+                >
+                  Board
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskView("list")}
+                  className={[
+                    "rounded px-3 py-1.5 text-xs font-medium transition-colors",
+                    taskView === "list"
+                      ? "bg-muted text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  ].join(" ")}
+                >
+                  List
+                </button>
+              </div>
+              <TaskFormDialog
+                projectId={project.id}
+                trigger={
+                  <Button size="sm">
+                    <Plus className="h-4 w-4" />
+                    Add Task
+                  </Button>
+                }
+              />
+            </div>
+          </div>
+
+          {taskView === "board" ? (
+            <TaskKanbanBoard projectId={project.id} tasks={tasks} onOpenTask={openTask} />
+          ) : activeTasks.length > 0 ? (
+            <div className="space-y-3">
+              {activeTasks.map((task) => (
+                <TaskCard key={task.id} task={task} onOpen={openTask} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="No tasks yet"
+              description="Create a Task to manage work inside this Project."
+              action={
+                <TaskFormDialog
+                  projectId={project.id}
+                  trigger={
+                    <Button size="sm" variant="outline">
+                      <Plus className="h-4 w-4" />
+                      Add Task
+                    </Button>
+                  }
+                />
+              }
+            />
+          )}
+
+          {cancelledTasks.length > 0 ? (
+            <div className="rounded-lg border bg-card p-4">
+              <div className="mb-3">
+                <h3 className="text-sm font-semibold tracking-tight text-foreground">
+                  Cancelled tasks
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Preserved outside the active board.
+                </p>
+              </div>
+              <div className="space-y-3">
+                {cancelledTasks.map((task) => (
+                  <TaskCard key={task.id} task={task} onOpen={openTask} />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <ChallengesSection projectId={project.id} />
+        <JournalSection projectId={project.id} />
       </div>
+
+      <TaskDetailDrawer
+        task={selectedTask}
+        open={selectedTaskId !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedTaskId(null);
+        }}
+      />
     </div>
   );
 }
@@ -143,33 +226,8 @@ function ProjectPage() {
 function ProjectMeta({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-sm font-medium text-foreground">{value}</dd>
     </div>
-  );
-}
-
-function WorkspaceSection({
-  icon,
-  title,
-  emptyTitle,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  emptyTitle: string;
-  action: ReactNode;
-}) {
-  return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">
-          {title}
-        </h2>
-      </div>
-      <EmptyState icon={icon} title={emptyTitle} action={action} />
-    </section>
   );
 }
