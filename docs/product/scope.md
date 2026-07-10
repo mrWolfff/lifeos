@@ -64,7 +64,9 @@ LifeOS does not assume responsibility for every kind of decision or every part o
 
 The first product exists to validate the product hypothesis, not to realize the complete long-term vision.
 
-It is bounded to the smallest coherent expression of personal decision support that can test whether LifeOS helps an individual connect daily actions with long-term values, commitments, and desired outcomes while preserving agency and explainability.
+The first product delivers decision support indirectly through structured organization.
+
+Rather than generating recommendations immediately, it helps users organize projects, actions and context in a way that enables future intelligent assistance.
 
 The first product intentionally excludes:
 
