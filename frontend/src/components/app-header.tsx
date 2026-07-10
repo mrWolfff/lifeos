@@ -41,9 +41,10 @@ function usePageTitle() {
     const slug = pathname.split("/")[2];
     return findLifeArea(slug)?.name ?? "Life Area";
   }
-  if (pathname.startsWith("/project/")) {
-    const id = pathname.split("/")[2];
-    return findProject(id)?.title ?? "Project";
+  if (pathname === "/projects") return "Projects";
+  if (pathname.startsWith("/projects/")) {
+    const projectId = pathname.split("/")[2];
+    return findProject(projectId)?.title ?? "Project";
   }
   return "";
 }
@@ -158,6 +159,7 @@ export function AppHeader() {
           <CommandEmpty>No results.</CommandEmpty>
           <CommandGroup heading="Navigation">
             <CommandItem>Dashboard</CommandItem>
+            <CommandItem>Projects</CommandItem>
             <CommandItem>Inbox</CommandItem>
             <CommandItem>Settings</CommandItem>
           </CommandGroup>

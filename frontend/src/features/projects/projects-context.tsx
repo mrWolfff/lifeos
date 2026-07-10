@@ -9,7 +9,7 @@ import {
 import type { Project, ProjectStatus } from "@/lib/projects";
 
 type CreateProjectInput = {
-  lifeAreaSlug: string;
+  lifeAreaId: string;
   title: string;
   description?: string;
   status: ProjectStatus;
@@ -19,7 +19,7 @@ type ProjectsContextValue = {
   projects: Project[];
   createProject: (input: CreateProjectInput) => Project;
   findProject: (id: string) => Project | undefined;
-  findProjectsByLifeArea: (lifeAreaSlug: string) => Project[];
+  findProjectsByLifeArea: (lifeAreaId: string) => Project[];
 };
 
 const ProjectsContext = createContext<ProjectsContextValue | null>(null);
@@ -29,7 +29,7 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ProjectsContextValue>(() => {
     const createProject = ({
-      lifeAreaSlug,
+      lifeAreaId,
       title,
       description,
       status,
@@ -37,7 +37,7 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
       const now = new Date().toISOString();
       const project: Project = {
         id: crypto.randomUUID(),
-        lifeAreaSlug,
+        lifeAreaId,
         title: title.trim(),
         description: description?.trim() || undefined,
         status,
@@ -52,9 +52,9 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
     const findProject = (id: string) =>
       projects.find((project) => project.id === id);
 
-    const findProjectsByLifeArea = (lifeAreaSlug: string) =>
+    const findProjectsByLifeArea = (lifeAreaId: string) =>
       projects
-        .filter((project) => project.lifeAreaSlug === lifeAreaSlug)
+        .filter((project) => project.lifeAreaId === lifeAreaId)
         .sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),

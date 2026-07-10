@@ -7,8 +7,8 @@ import { formatProjectDate, type Project } from "@/lib/projects";
 export function ProjectCard({ project }: { project: Project }) {
   return (
     <Link
-      to="/project/$id"
-      params={{ id: project.id }}
+      to="/projects/$projectId"
+      params={{ projectId: project.id }}
       className="group block rounded-lg border bg-card p-5 transition-colors hover:border-foreground/20 focus:outline-none focus:ring-1 focus:ring-ring"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

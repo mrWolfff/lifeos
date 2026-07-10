@@ -47,7 +47,7 @@ function LifeAreaPage() {
         description={area.description}
         actions={
           <NewProjectDialog
-            lifeAreaSlug={area.slug}
+            lifeAreaId={area.slug}
             trigger={
               <Button size="sm">
                 <Plus className="h-4 w-4" />
@@ -83,7 +83,7 @@ function LifeAreaPage() {
             description="Create a Project to organize work inside this Life Area."
             action={
               <NewProjectDialog
-                lifeAreaSlug={area.slug}
+                lifeAreaId={area.slug}
                 trigger={
                   <Button size="sm" variant="outline">
                     <Plus className="h-4 w-4" />

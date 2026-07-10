@@ -15,6 +15,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
 import { ThemeProvider, themeInitScript } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { LifeAreasProvider } from "@/features/life-areas/life-areas-context";
 import { ProjectsProvider } from "@/features/projects/projects-context";
 
@@ -145,6 +146,7 @@ function RootComponent() {
                 <main className="flex-1">
                   <Outlet />
                 </main>
+                <Toaster />
               </SidebarInset>
             </SidebarProvider>
           </ProjectsProvider>

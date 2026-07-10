@@ -9,7 +9,7 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 export type Project = {
   id: string;
-  lifeAreaSlug: string;
+  lifeAreaId: string;
   title: string;
   description?: string;
   status: ProjectStatus;

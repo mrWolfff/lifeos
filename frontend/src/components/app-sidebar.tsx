@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Settings,
   Plus,
+  FolderKanban,
   Heart,
   Briefcase,
   BookOpen,
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
 const primaryItems = [
   { title: "Dashboard", to: "/", icon: LayoutDashboard, exact: true },
   { title: "Life Areas", to: "/life-areas", icon: Compass, exact: true },
+  { title: "Projects", to: "/projects", icon: FolderKanban, exact: true },
   { title: "Inbox", to: "/inbox", icon: Inbox },
 ];
 

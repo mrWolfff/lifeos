@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -24,10 +25,10 @@ import { useProjects } from "@/features/projects/projects-context";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/lib/projects";
 
 export function NewProjectDialog({
-  lifeAreaSlug,
+  lifeAreaId,
   trigger,
 }: {
-  lifeAreaSlug: string;
+  lifeAreaId: string;
   trigger: ReactNode;
 }) {
   const { createProject } = useProjects();
@@ -47,7 +48,8 @@ export function NewProjectDialog({
             event.preventDefault();
             if (!canSubmit) return;
 
-            createProject({ lifeAreaSlug, title, description, status });
+            createProject({ lifeAreaId, title, description, status });
+            toast.success("Project created");
             setTitle("");
             setDescription("");
             setStatus("Active");
