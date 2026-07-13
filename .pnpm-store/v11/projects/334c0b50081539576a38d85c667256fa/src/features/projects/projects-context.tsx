@@ -7,7 +7,25 @@ export function ProjectsProvider({ children }: { children: ReactNode }) {
 }
 
 export function useProjects() {
-  const { projects, createProject, findProject, findProjectsByLifeArea } = useWorkspace();
+  const {
+    projects,
+    createProject,
+    updateProject,
+    archiveProject,
+    restoreProject,
+    deleteProject,
+    findProject,
+    findProjectsByLifeArea,
+  } = useWorkspace();
 
-  return { projects, createProject, findProject, findProjectsByLifeArea };
+  return {
+    projects,
+    createProject,
+    updateProject,
+    archiveProject,
+    restoreProject,
+    deleteProject,
+    findProject,
+    findProjectsByLifeArea,
+  };
 }

@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Inbox,
   LayoutDashboard,
   Settings,
   Plus,
@@ -44,11 +43,11 @@ const primaryItems = [
   { title: "Dashboard", to: "/", icon: LayoutDashboard, exact: true },
   { title: "Life Areas", to: "/life-areas", icon: Compass, exact: true },
   { title: "Projects", to: "/projects", icon: FolderKanban, exact: true },
-  { title: "Inbox", to: "/inbox", icon: Inbox },
 ];
 
 export function AppSidebar() {
   const { lifeAreas } = useLifeAreas();
+  const activeLifeAreas = lifeAreas.filter((area) => !area.archivedAt);
   const currentPath = useRouterState({
     select: (s) => s.location.pathname,
   });
@@ -98,20 +97,13 @@ export function AppSidebar() {
           <SidebarGroupLabel>Life Areas</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {lifeAreas.map((area) => {
+              {activeLifeAreas.map((area) => {
                 const Icon = ICONS[area.icon] ?? Compass;
                 const to = `/life-areas/${area.slug}`;
                 return (
                   <SidebarMenuItem key={area.slug}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={currentPath === to}
-                      tooltip={area.name}
-                    >
-                      <Link
-                        to="/life-areas/$slug"
-                        params={{ slug: area.slug }}
-                      >
+                    <SidebarMenuButton asChild isActive={currentPath === to} tooltip={area.name}>
+                      <Link to="/life-areas/$lifeAreaId" params={{ lifeAreaId: area.slug }}>
                         <Icon />
                         <span className="truncate">{area.name}</span>
                       </Link>
@@ -140,11 +132,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={isActive("/settings")}
-              tooltip="Settings"
-            >
+            <SidebarMenuButton asChild isActive={isActive("/settings")} tooltip="Settings">
               <Link to="/settings">
                 <Settings />
                 <span>Settings</span>

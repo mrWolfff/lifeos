@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { DEFAULT_LIFE_AREAS, type LifeArea } from "@/lib/life-areas";
+import { type LifeArea } from "@/lib/life-areas";
 import type { Challenge, ChallengeStatus } from "@/lib/challenges";
 import type { JournalEntry, JournalEntryType } from "@/lib/journal";
 import type { Project, ProjectStatus } from "@/lib/projects";
@@ -12,6 +12,22 @@ import {
   type WorkspaceExport,
   type WorkspaceMetadata,
 } from "@/features/workspace/workspace-repository";
+import {
+  archiveWorkspaceLifeArea,
+  archiveWorkspaceProject,
+  deleteWorkspaceLifeArea,
+  deleteWorkspaceProject,
+  resolveWorkspaceLifeAreas,
+  restoreWorkspaceLifeArea,
+  restoreWorkspaceProject,
+  updateWorkspaceProject,
+  updateWorkspaceTask,
+  upsertWorkspaceLifeArea,
+  type DeleteLifeAreaResult,
+  type UpdateLifeAreaInput,
+  type UpdateProjectInput,
+  type UpdateWorkspaceTaskInput,
+} from "@/features/workspace/workspace-state";
 
 type WorkspaceState = WorkspaceData;
 
@@ -36,14 +52,7 @@ type CreateTaskInput = {
   dueDate?: string;
 };
 
-type UpdateTaskInput = {
-  id: string;
-  title: string;
-  description?: string;
-  priority: TaskPriority;
-  status: TaskStatus;
-  dueDate?: string;
-};
+type UpdateTaskInput = UpdateWorkspaceTaskInput;
 
 type CreateChallengeInput = {
   projectId: string;
@@ -81,8 +90,16 @@ type WorkspaceContextValue = {
   workspaceStatus: "Loading" | "Saved";
   workspaceOverview: WorkspaceOverview;
   createLifeArea: (input: CreateLifeAreaInput) => LifeArea;
+  updateLifeArea: (input: UpdateLifeAreaInput) => LifeArea | undefined;
+  archiveLifeArea: (slug: string) => LifeArea | undefined;
+  restoreLifeArea: (slug: string) => LifeArea | undefined;
+  deleteLifeArea: (slug: string) => DeleteLifeAreaResult;
   findLifeArea: (slug: string) => LifeArea | undefined;
   createProject: (input: CreateProjectInput) => Project;
+  updateProject: (input: UpdateProjectInput) => Project | undefined;
+  archiveProject: (id: string) => Project | undefined;
+  restoreProject: (id: string) => Project | undefined;
+  deleteProject: (id: string) => void;
   findProject: (id: string) => Project | undefined;
   findProjectsByLifeArea: (lifeAreaId: string) => Project[];
   createTask: (input: CreateTaskInput) => Task;
@@ -115,21 +132,29 @@ type WorkspaceOverview = {
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<WorkspaceState>(DEFAULT_WORKSPACE_DATA);
+export function WorkspaceProvider({
+  children,
+  initialData,
+}: {
+  children: ReactNode;
+  initialData?: WorkspaceData;
+}) {
+  const [state, setState] = useState<WorkspaceState>(initialData ?? DEFAULT_WORKSPACE_DATA);
   const [workspaceMetadata, setWorkspaceMetadata] = useState<WorkspaceMetadata>({
     version: 1,
     storageType: "Local Storage",
   });
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(Boolean(initialData));
 
   useEffect(() => {
+    if (initialData) return;
+
     const result = localWorkspaceRepository.load();
 
     setState(result.data);
     setWorkspaceMetadata(result.metadata);
     setHydrated(true);
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -139,7 +164,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [hydrated, state]);
 
   const lifeAreas = useMemo(
-    () => [...DEFAULT_LIFE_AREAS, ...state.customLifeAreas],
+    () => resolveWorkspaceLifeAreas(state.customLifeAreas),
     [state.customLifeAreas],
   );
 
@@ -172,6 +197,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         name: trimmedName,
         description: description?.trim() || "A personal area added to your LifeOS workspace.",
         icon: "Compass",
+        color: "slate",
       };
 
       setState((current) => ({
@@ -183,6 +209,66 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
 
     const findLifeArea = (slug: string) => lifeAreas.find((area) => area.slug === slug);
+
+    const updateLifeArea = (input: UpdateLifeAreaInput) => {
+      let updatedLifeArea: LifeArea | undefined;
+
+      setState((current) => {
+        const result = upsertWorkspaceLifeArea(
+          current,
+          input,
+          findLifeArea(input.slug)?.archivedAt,
+        );
+
+        updatedLifeArea = result.lifeArea;
+
+        return result.data;
+      });
+
+      return updatedLifeArea;
+    };
+
+    const archiveLifeArea = (slug: string) => {
+      let archivedLifeArea: LifeArea | undefined;
+
+      setState((current) => {
+        const result = archiveWorkspaceLifeArea(current, slug, new Date().toISOString());
+
+        archivedLifeArea = result.lifeArea;
+
+        return result.data;
+      });
+
+      return archivedLifeArea;
+    };
+
+    const restoreLifeArea = (slug: string) => {
+      let restoredLifeArea: LifeArea | undefined;
+
+      setState((current) => {
+        const result = restoreWorkspaceLifeArea(current, slug);
+
+        restoredLifeArea = result.lifeArea;
+
+        return result.data;
+      });
+
+      return restoredLifeArea;
+    };
+
+    const deleteLifeArea = (slug: string) => {
+      let deleteResult: DeleteLifeAreaResult | undefined;
+
+      setState((current) => {
+        const result = deleteWorkspaceLifeArea(current, slug, new Date().toISOString());
+
+        deleteResult = result;
+
+        return result.data;
+      });
+
+      return deleteResult ?? { deleted: true, data: state };
+    };
 
     const createProject = ({ lifeAreaId, title, description, status }: CreateProjectInput) => {
       const now = new Date().toISOString();
@@ -205,6 +291,52 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
 
     const findProject = (id: string) => state.projects.find((project) => project.id === id);
+
+    const updateProject = (input: UpdateProjectInput) => {
+      let updatedProject: Project | undefined;
+
+      setState((current) => {
+        const result = updateWorkspaceProject(current, input, new Date().toISOString());
+
+        updatedProject = result.project;
+
+        return result.data;
+      });
+
+      return updatedProject;
+    };
+
+    const archiveProject = (id: string) => {
+      let archivedProject: Project | undefined;
+
+      setState((current) => {
+        const result = archiveWorkspaceProject(current, id, new Date().toISOString());
+
+        archivedProject = result.project;
+
+        return result.data;
+      });
+
+      return archivedProject;
+    };
+
+    const restoreProject = (id: string) => {
+      let restoredProject: Project | undefined;
+
+      setState((current) => {
+        const result = restoreWorkspaceProject(current, id, new Date().toISOString());
+
+        restoredProject = result.project;
+
+        return result.data;
+      });
+
+      return restoredProject;
+    };
+
+    const deleteProject = (id: string) => {
+      setState((current) => deleteWorkspaceProject(current, id).data);
+    };
 
     const findProjectsByLifeArea = (lifeAreaId: string) =>
       state.projects
@@ -243,24 +375,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const updateTask = ({ id, title, description, priority, status, dueDate }: UpdateTaskInput) => {
       let updatedTask: Task | undefined;
 
-      setState((current) => ({
-        ...current,
-        tasks: current.tasks.map((task) => {
-          if (task.id !== id) return task;
+      setState((current) => {
+        const result = updateWorkspaceTask(
+          current,
+          { id, title, description, priority, status, dueDate },
+          new Date().toISOString(),
+        );
 
-          updatedTask = {
-            ...task,
-            title: title.trim(),
-            description: description?.trim() || undefined,
-            priority,
-            status,
-            dueDate: dueDate || undefined,
-            updatedAt: new Date().toISOString(),
-          };
+        updatedTask = result.task;
 
-          return updatedTask;
-        }),
-      }));
+        return result.data;
+      });
 
       return updatedTask;
     };
@@ -461,8 +586,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       workspaceStatus: hydrated ? "Saved" : "Loading",
       workspaceOverview,
       createLifeArea,
+      updateLifeArea,
+      archiveLifeArea,
+      restoreLifeArea,
+      deleteLifeArea,
       findLifeArea,
       createProject,
+      updateProject,
+      archiveProject,
+      restoreProject,
+      deleteProject,
       findProject,
       findProjectsByLifeArea,
       createTask,

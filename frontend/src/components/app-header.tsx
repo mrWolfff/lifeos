@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, LogOut, Monitor, Moon, Search, Sun, User } from "lucide-react";
+import { Check, Monitor, Moon, Search, Sun } from "lucide-react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -36,7 +36,6 @@ function usePageTitle() {
 
   if (pathname === "/") return "Dashboard";
   if (pathname === "/life-areas") return "Life Areas";
-  if (pathname === "/inbox") return "Inbox";
   if (pathname === "/settings") return "Settings";
   if (pathname.startsWith("/life-areas/")) {
     const slug = pathname.split("/")[2];
@@ -67,48 +66,61 @@ export function AppHeader() {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const ActiveIcon = resolvedTheme === "dark" ? Moon : Sun;
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const activeLifeAreas = lifeAreas.filter((area) => !area.archivedAt);
+  const activeLifeAreaIds = new Set(activeLifeAreas.map((area) => area.slug));
+  const activeProjects = projects.filter(
+    (project) => project.status !== "Archived" && activeLifeAreaIds.has(project.lifeAreaId),
+  );
+  const activeProjectIds = new Set(activeProjects.map((project) => project.id));
   const searchableItems = [
-    ...lifeAreas.map((area) => ({
+    ...activeLifeAreas.map((area) => ({
       id: `life-area-${area.slug}`,
       group: "Life Areas",
       title: area.name,
       description: area.description,
-      onSelect: () => navigate({ to: "/life-areas/$slug", params: { slug: area.slug } }),
+      onSelect: () =>
+        navigate({ to: "/life-areas/$lifeAreaId", params: { lifeAreaId: area.slug } }),
     })),
-    ...projects.map((project) => ({
+    ...activeProjects.map((project) => ({
       id: `project-${project.id}`,
       group: "Projects",
       title: project.title,
       description: project.description ?? "Project",
       onSelect: () => navigate({ to: "/projects/$projectId", params: { projectId: project.id } }),
     })),
-    ...tasks.map((task) => ({
-      id: `task-${task.id}`,
-      group: "Tasks",
-      title: task.title,
-      description: task.description ?? task.status,
-      onSelect: () =>
-        navigate({ to: "/projects/$projectId", params: { projectId: task.projectId } }),
-    })),
-    ...challenges.map((challenge) => ({
-      id: `challenge-${challenge.id}`,
-      group: "Challenges",
-      title: challenge.title,
-      description: challenge.description,
-      onSelect: () =>
-        navigate({
-          to: "/projects/$projectId",
-          params: { projectId: challenge.projectId },
-        }),
-    })),
-    ...journalEntries.map((entry) => ({
-      id: `journal-${entry.id}`,
-      group: "Journal Entries",
-      title: entry.title,
-      description: entry.content ?? entry.type,
-      onSelect: () =>
-        navigate({ to: "/projects/$projectId", params: { projectId: entry.projectId } }),
-    })),
+    ...tasks
+      .filter((task) => activeProjectIds.has(task.projectId))
+      .map((task) => ({
+        id: `task-${task.id}`,
+        group: "Tasks",
+        title: task.title,
+        description: task.description ?? task.status,
+        onSelect: () =>
+          navigate({ to: "/projects/$projectId", params: { projectId: task.projectId } }),
+      })),
+    ...challenges
+      .filter((challenge) => activeProjectIds.has(challenge.projectId))
+      .map((challenge) => ({
+        id: `challenge-${challenge.id}`,
+        group: "Challenges",
+        title: challenge.title,
+        description: challenge.description,
+        onSelect: () =>
+          navigate({
+            to: "/projects/$projectId",
+            params: { projectId: challenge.projectId },
+          }),
+      })),
+    ...journalEntries
+      .filter((entry) => activeProjectIds.has(entry.projectId))
+      .map((entry) => ({
+        id: `journal-${entry.id}`,
+        group: "Journal Entries",
+        title: entry.title,
+        description: entry.content ?? entry.type,
+        onSelect: () =>
+          navigate({ to: "/projects/$projectId", params: { projectId: entry.projectId } }),
+      })),
   ];
   const filteredItems = normalizedQuery
     ? searchableItems.filter((item) =>
@@ -172,10 +184,6 @@ export function AppHeader() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <User className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <ActiveIcon className="mr-2 h-4 w-4" />
@@ -197,11 +205,6 @@ export function AppHeader() {
                   })}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign out
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

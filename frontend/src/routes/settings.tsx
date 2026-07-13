@@ -226,20 +226,6 @@ function SettingsPage() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-
-        {[
-          { title: "Profile", description: "Your name, avatar and account details." },
-          { title: "Appearance", description: "Theme and interface density." },
-          { title: "Life Areas", description: "Manage the areas of your life." },
-          { title: "Notifications", description: "Choose what LifeOS should tell you." },
-        ].map((s) => (
-          <section key={s.title} className="space-y-4">
-            <SectionHeader title={s.title} description={s.description} />
-            <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
-              Coming soon.
-            </div>
-          </section>
-        ))}
       </div>
     </div>
   );

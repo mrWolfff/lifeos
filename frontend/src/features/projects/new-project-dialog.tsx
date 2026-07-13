@@ -60,7 +60,7 @@ export function NewProjectDialog({
           <DialogHeader>
             <DialogTitle>Create Project</DialogTitle>
             <DialogDescription>
-              Add a project to this Life Area. It will stay in local state only.
+              Add a project to this Life Area in your local workspace.
             </DialogDescription>
           </DialogHeader>
 
@@ -88,10 +88,7 @@ export function NewProjectDialog({
 
             <div className="space-y-2">
               <Label>Status</Label>
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus(value as ProjectStatus)}
-              >
+              <Select value={status} onValueChange={(value) => setStatus(value as ProjectStatus)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>

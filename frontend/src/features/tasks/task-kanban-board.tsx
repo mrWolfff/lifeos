@@ -108,7 +108,7 @@ export function TaskKanbanBoard({
   );
 }
 
-function KanbanTaskCard({
+export function KanbanTaskCard({
   task,
   dragging,
   onOpen,

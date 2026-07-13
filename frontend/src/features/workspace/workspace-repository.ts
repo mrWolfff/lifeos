@@ -3,6 +3,7 @@ import type { Challenge } from "@/lib/challenges";
 import type { JournalEntry } from "@/lib/journal";
 import type { Project } from "@/lib/projects";
 import type { Task } from "@/lib/tasks";
+import { resolveWorkspaceLifeAreas } from "@/features/workspace/workspace-state";
 
 export const WORKSPACE_VERSION = 1;
 
@@ -121,7 +122,7 @@ export class LocalWorkspaceRepository implements WorkspaceRepository {
   exportSnapshot(data: WorkspaceData, lastSaved?: string): WorkspaceExport {
     return {
       ...createWorkspaceSnapshot(data, lastSaved),
-      lifeAreas: [...DEFAULT_LIFE_AREAS, ...data.customLifeAreas],
+      lifeAreas: resolveWorkspaceLifeAreas(data.customLifeAreas),
     };
   }
 
@@ -190,7 +191,7 @@ function hasWorkspaceCollections(value: Record<string, unknown>) {
 
 function normalizeWorkspaceData(data: WorkspaceData): WorkspaceData {
   return {
-    customLifeAreas: data.customLifeAreas.filter(isLifeAreaLike),
+    customLifeAreas: data.customLifeAreas.filter(isLifeAreaLike).map(normalizeLifeArea),
     projects: data.projects.filter(isProjectLike),
     tasks: data.tasks.filter(isTaskLike),
     challenges: data.challenges.filter(isChallengeLike),
@@ -213,9 +214,17 @@ function isLifeAreaLike(value: unknown): value is LifeArea {
     typeof value.slug === "string" &&
     typeof value.name === "string" &&
     typeof value.description === "string" &&
-    typeof value.icon === "string" &&
-    !DEFAULT_LIFE_AREAS.some((area) => area.slug === value.slug)
+    typeof value.icon === "string"
   );
+}
+
+function normalizeLifeArea(value: LifeArea): LifeArea {
+  return {
+    ...value,
+    color: typeof value.color === "string" ? value.color : "slate",
+    archivedAt: typeof value.archivedAt === "string" ? value.archivedAt : undefined,
+    deletedAt: typeof value.deletedAt === "string" ? value.deletedAt : undefined,
+  };
 }
 
 function isProjectLike(value: unknown): value is Project {

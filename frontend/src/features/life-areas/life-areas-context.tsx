@@ -7,7 +7,23 @@ export function LifeAreasProvider({ children }: { children: ReactNode }) {
 }
 
 export function useLifeAreas() {
-  const { lifeAreas, createLifeArea, findLifeArea } = useWorkspace();
+  const {
+    lifeAreas,
+    createLifeArea,
+    updateLifeArea,
+    archiveLifeArea,
+    restoreLifeArea,
+    deleteLifeArea,
+    findLifeArea,
+  } = useWorkspace();
 
-  return { lifeAreas, createLifeArea, findLifeArea };
+  return {
+    lifeAreas,
+    createLifeArea,
+    updateLifeArea,
+    archiveLifeArea,
+    restoreLifeArea,
+    deleteLifeArea,
+    findLifeArea,
+  };
 }

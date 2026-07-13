@@ -33,7 +33,7 @@ export function DeleteJournalEntryAlert({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Journal Entry?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes "{entry.title}" from the local workspace state for this session.
+            This removes "{entry.title}" from this local workspace.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

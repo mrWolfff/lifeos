@@ -31,7 +31,7 @@ export function DeleteChallengeAlert({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Challenge?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes "{challenge.title}" from the local workspace state for this session.
+            This removes "{challenge.title}" from this local workspace.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

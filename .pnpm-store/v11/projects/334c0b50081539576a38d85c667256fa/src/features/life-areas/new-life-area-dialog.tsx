@@ -41,9 +41,7 @@ export function NewLifeAreaDialog({ trigger }: { trigger: ReactNode }) {
         >
           <DialogHeader>
             <DialogTitle>New Life Area</DialogTitle>
-            <DialogDescription>
-              Add a personal area to this workspace. It will stay in local state only.
-            </DialogDescription>
+            <DialogDescription>Add a personal area to this local workspace.</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">

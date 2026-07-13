@@ -12,10 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as LifeAreasRouteImport } from './routes/life-areas'
-import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ProjectsIndexRouteImport } from './routes/projects.index'
+import { Route as LifeAreasIndexRouteImport } from './routes/life-areas.index'
 import { Route as ProjectsProjectIdRouteImport } from './routes/projects.$projectId'
-import { Route as LifeAreasSlugRouteImport } from './routes/life-areas.$slug'
+import { Route as LifeAreasLifeAreaIdRouteImport } from './routes/life-areas.$lifeAreaId'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -32,88 +33,94 @@ const LifeAreasRoute = LifeAreasRouteImport.update({
   path: '/life-areas',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InboxRoute = InboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ProjectsRoute,
+} as any)
+const LifeAreasIndexRoute = LifeAreasIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LifeAreasRoute,
 } as any)
 const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   id: '/$projectId',
   path: '/$projectId',
   getParentRoute: () => ProjectsRoute,
 } as any)
-const LifeAreasSlugRoute = LifeAreasSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
+const LifeAreasLifeAreaIdRoute = LifeAreasLifeAreaIdRouteImport.update({
+  id: '/$lifeAreaId',
+  path: '/$lifeAreaId',
   getParentRoute: () => LifeAreasRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/inbox': typeof InboxRoute
   '/life-areas': typeof LifeAreasRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/settings': typeof SettingsRoute
-  '/life-areas/$slug': typeof LifeAreasSlugRoute
+  '/life-areas/$lifeAreaId': typeof LifeAreasLifeAreaIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/life-areas/': typeof LifeAreasIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/inbox': typeof InboxRoute
-  '/life-areas': typeof LifeAreasRouteWithChildren
-  '/projects': typeof ProjectsRouteWithChildren
   '/settings': typeof SettingsRoute
-  '/life-areas/$slug': typeof LifeAreasSlugRoute
+  '/life-areas/$lifeAreaId': typeof LifeAreasLifeAreaIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/life-areas': typeof LifeAreasIndexRoute
+  '/projects': typeof ProjectsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/inbox': typeof InboxRoute
   '/life-areas': typeof LifeAreasRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/settings': typeof SettingsRoute
-  '/life-areas/$slug': typeof LifeAreasSlugRoute
+  '/life-areas/$lifeAreaId': typeof LifeAreasLifeAreaIdRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/life-areas/': typeof LifeAreasIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/inbox'
     | '/life-areas'
     | '/projects'
     | '/settings'
-    | '/life-areas/$slug'
+    | '/life-areas/$lifeAreaId'
     | '/projects/$projectId'
+    | '/life-areas/'
+    | '/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/inbox'
+    | '/settings'
+    | '/life-areas/$lifeAreaId'
+    | '/projects/$projectId'
     | '/life-areas'
     | '/projects'
-    | '/settings'
-    | '/life-areas/$slug'
-    | '/projects/$projectId'
   id:
     | '__root__'
     | '/'
-    | '/inbox'
     | '/life-areas'
     | '/projects'
     | '/settings'
-    | '/life-areas/$slug'
+    | '/life-areas/$lifeAreaId'
     | '/projects/$projectId'
+    | '/life-areas/'
+    | '/projects/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  InboxRoute: typeof InboxRoute
   LifeAreasRoute: typeof LifeAreasRouteWithChildren
   ProjectsRoute: typeof ProjectsRouteWithChildren
   SettingsRoute: typeof SettingsRoute
@@ -142,19 +149,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LifeAreasRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/inbox': {
-      id: '/inbox'
-      path: '/inbox'
-      fullPath: '/inbox'
-      preLoaderRoute: typeof InboxRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/projects/': {
+      id: '/projects/'
+      path: '/'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
+    '/life-areas/': {
+      id: '/life-areas/'
+      path: '/'
+      fullPath: '/life-areas/'
+      preLoaderRoute: typeof LifeAreasIndexRouteImport
+      parentRoute: typeof LifeAreasRoute
     }
     '/projects/$projectId': {
       id: '/projects/$projectId'
@@ -163,22 +177,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof ProjectsRoute
     }
-    '/life-areas/$slug': {
-      id: '/life-areas/$slug'
-      path: '/$slug'
-      fullPath: '/life-areas/$slug'
-      preLoaderRoute: typeof LifeAreasSlugRouteImport
+    '/life-areas/$lifeAreaId': {
+      id: '/life-areas/$lifeAreaId'
+      path: '/$lifeAreaId'
+      fullPath: '/life-areas/$lifeAreaId'
+      preLoaderRoute: typeof LifeAreasLifeAreaIdRouteImport
       parentRoute: typeof LifeAreasRoute
     }
   }
 }
 
 interface LifeAreasRouteChildren {
-  LifeAreasSlugRoute: typeof LifeAreasSlugRoute
+  LifeAreasLifeAreaIdRoute: typeof LifeAreasLifeAreaIdRoute
+  LifeAreasIndexRoute: typeof LifeAreasIndexRoute
 }
 
 const LifeAreasRouteChildren: LifeAreasRouteChildren = {
-  LifeAreasSlugRoute: LifeAreasSlugRoute,
+  LifeAreasLifeAreaIdRoute: LifeAreasLifeAreaIdRoute,
+  LifeAreasIndexRoute: LifeAreasIndexRoute,
 }
 
 const LifeAreasRouteWithChildren = LifeAreasRoute._addFileChildren(
@@ -187,10 +203,12 @@ const LifeAreasRouteWithChildren = LifeAreasRoute._addFileChildren(
 
 interface ProjectsRouteChildren {
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
 }
 
 const ProjectsRouteChildren: ProjectsRouteChildren = {
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
 }
 
 const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
@@ -199,7 +217,6 @@ const ProjectsRouteWithChildren = ProjectsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  InboxRoute: InboxRoute,
   LifeAreasRoute: LifeAreasRouteWithChildren,
   ProjectsRoute: ProjectsRouteWithChildren,
   SettingsRoute: SettingsRoute,

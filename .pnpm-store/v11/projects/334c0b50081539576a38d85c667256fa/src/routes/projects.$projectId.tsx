@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/page-primitives";
 import { Button } from "@/components/ui/button";
 import { ChallengesSection } from "@/features/challenges/challenges-section";
 import { JournalSection } from "@/features/journal/journal-section";
+import { ProjectActionsMenu } from "@/features/projects/project-actions-menu";
 import { ProjectStatusBadge } from "@/features/projects/project-status-badge";
 import { useLifeAreas } from "@/features/life-areas/life-areas-context";
 import { useProjects } from "@/features/projects/projects-context";
@@ -32,9 +33,15 @@ export const Route = createFileRoute("/projects/$projectId")({
 
 function ProjectPage() {
   const { projectId } = Route.useParams();
+
+  return <ProjectDetailPage projectId={projectId} />;
+}
+
+export function ProjectDetailPage({ projectId }: { projectId: string }) {
   const { findProject } = useProjects();
   const { findLifeArea } = useLifeAreas();
   const { findTasksByProject } = useTasks();
+  const navigate = useNavigate();
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [taskView, setTaskView] = useState<"board" | "list">("board");
   const project = findProject(projectId);
@@ -63,6 +70,9 @@ function ProjectPage() {
   const cancelledTasks = tasks.filter((task) => task.status === "Cancelled");
   const selectedTask = tasks.find((task) => task.id === selectedTaskId);
   const openTask = (task: Task) => setSelectedTaskId(task.id);
+  const afterRemove = () => {
+    void navigate({ to: "/projects" });
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10 sm:py-12">
@@ -72,8 +82,8 @@ function ProjectPage() {
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {lifeArea ? (
                 <Link
-                  to="/life-areas/$slug"
-                  params={{ slug: lifeArea.slug }}
+                  to="/life-areas/$lifeAreaId"
+                  params={{ lifeAreaId: lifeArea.slug }}
                   className="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {lifeArea.name}
@@ -98,13 +108,16 @@ function ProjectPage() {
             )}
           </div>
 
-          {lifeArea ? (
-            <Button asChild size="sm" variant="outline">
-              <Link to="/life-areas/$slug" params={{ slug: lifeArea.slug }}>
-                Back to Life Area
-              </Link>
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {lifeArea ? (
+              <Button asChild size="sm" variant="outline">
+                <Link to="/life-areas/$lifeAreaId" params={{ lifeAreaId: lifeArea.slug }}>
+                  Back to Life Area
+                </Link>
+              </Button>
+            ) : null}
+            <ProjectActionsMenu project={project} afterRemove={afterRemove} />
+          </div>
         </div>
 
         <dl className="mt-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">

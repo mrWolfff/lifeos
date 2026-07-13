@@ -33,7 +33,7 @@ export function DeleteTaskAlert({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Task?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes "{task.title}" from the local workspace state for this session.
+            This removes "{task.title}" from this local workspace.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
